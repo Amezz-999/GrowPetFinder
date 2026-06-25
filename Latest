@@ -1,0 +1,442 @@
+-- ( HAHAHAHA ULOL DKO LELEAK YON )
+-- Place this in a LocalScript inside StarterPlayerScripts or StarterGui
+
+local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlaceId = game.PlaceId
+
+-- ============================================================
+-- PET LIST
+-- ============================================================
+local Pets = {
+    "Frog",
+    "Bunny",
+    "Owl",
+    "Bee",
+    "Deer",
+    "Turtle",
+    "Robin",
+    "Monkey",
+    "Golden Dragonfly",
+    "Unicorn",
+    "Bear",
+    "Raccoon"
+}
+
+-- ============================================================
+-- GUI SETUP
+-- ============================================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "PetServerFinder"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- ── Main Frame ──────────────────────────────────────────────
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 240, 0, 360)
+MainFrame.Position = UDim2.new(0.5, -120, 0.5, -180)
+MainFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 28)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 12)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(90, 60, 200)
+MainStroke.Thickness = 1.5
+MainStroke.Parent = MainFrame
+
+-- ── Accent bar at top ───────────────────────────────────────
+local AccentBar = Instance.new("Frame")
+AccentBar.Name = "AccentBar"
+AccentBar.Size = UDim2.new(1, 0, 0, 3)
+AccentBar.Position = UDim2.new(0, 0, 0, 0)
+AccentBar.BackgroundColor3 = Color3.fromRGB(120, 80, 255)
+AccentBar.BorderSizePixel = 0
+AccentBar.Parent = MainFrame
+
+local AccentGrad = Instance.new("UIGradient")
+AccentGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 50, 220)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 80, 255)),
+})
+AccentGrad.Parent = AccentBar
+
+-- ── Title Bar ───────────────────────────────────────────────
+local TitleBar = Instance.new("Frame")
+TitleBar.Name = "TitleBar"
+TitleBar.Size = UDim2.new(1, 0, 0, 34)
+TitleBar.Position = UDim2.new(0, 0, 0, 3)
+TitleBar.BackgroundColor3 = Color3.fromRGB(24, 22, 38)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Size = UDim2.new(1, -50, 1, 0)
+TitleLabel.Position = UDim2.new(0, 14, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "🐾  Pet Server Finder"
+TitleLabel.TextColor3 = Color3.fromRGB(230, 220, 255)
+TitleLabel.TextSize = 12
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = TitleBar
+
+-- Close button
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Name = "CloseBtn"
+CloseBtn.Size = UDim2.new(0, 28, 0, 28)
+CloseBtn.Position = UDim2.new(1, -36, 0.5, -14)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 60, 80)
+CloseBtn.Text = "✕"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 13
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Parent = TitleBar
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 6)
+CloseCorner.Parent = CloseBtn
+
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Drag logic
+local dragging, dragStart, startPos
+TitleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+    end
+end)
+TitleBar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- ── Pet Selector Label ──────────────────────────────────────
+local SelectLabel = Instance.new("TextLabel")
+SelectLabel.Size = UDim2.new(1, -20, 0, 20)
+SelectLabel.Position = UDim2.new(0, 10, 0, 42)
+SelectLabel.BackgroundTransparency = 1
+SelectLabel.Text = "Select a Pet"
+SelectLabel.TextColor3 = Color3.fromRGB(160, 140, 220)
+SelectLabel.TextSize = 12
+SelectLabel.Font = Enum.Font.GothamSemibold
+SelectLabel.TextXAlignment = Enum.TextXAlignment.Left
+SelectLabel.Parent = MainFrame
+
+-- ── Pet Scroll Frame ────────────────────────────────────────
+local ScrollFrame = Instance.new("ScrollingFrame")
+ScrollFrame.Name = "PetScroll"
+ScrollFrame.Size = UDim2.new(1, -20, 0, 160)
+ScrollFrame.Position = UDim2.new(0, 10, 0, 62)
+ScrollFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 20)
+ScrollFrame.BorderSizePixel = 0
+ScrollFrame.ScrollBarThickness = 4
+ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(100, 70, 200)
+ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ScrollFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ScrollFrame.Parent = MainFrame
+
+local ScrollCorner = Instance.new("UICorner")
+ScrollCorner.CornerRadius = UDim.new(0, 8)
+ScrollCorner.Parent = ScrollFrame
+
+local ScrollLayout = Instance.new("UIListLayout")
+ScrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ScrollLayout.Padding = UDim.new(0, 4)
+ScrollLayout.Parent = ScrollFrame
+
+local ScrollPad = Instance.new("UIPadding")
+ScrollPad.PaddingTop = UDim.new(0, 6)
+ScrollPad.PaddingBottom = UDim.new(0, 6)
+ScrollPad.PaddingLeft = UDim.new(0, 6)
+ScrollPad.PaddingRight = UDim.new(0, 6)
+ScrollPad.Parent = ScrollFrame
+
+-- Pet emojis for flavour
+local PetEmojis = {
+    Frog = "🐸", Bunny = "🐰", Owl = "🦉", Bee = "🐝",
+    Deer = "🦌", Turtle = "🐢", Robin = "🐦", Monkey = "🐒",
+    ["Golden Dragonfly"] = "✨", Unicorn = "🦄", Bear = "🐻", Raccoon = "🦝"
+}
+
+local selectedPet = nil
+local petButtons = {}
+
+for i, petName in ipairs(Pets) do
+    local btn = Instance.new("TextButton")
+    btn.Name = petName
+    btn.Size = UDim2.new(1, 0, 0, 26)
+    btn.BackgroundColor3 = Color3.fromRGB(28, 26, 46)
+    btn.BorderSizePixel = 0
+    btn.Text = (PetEmojis[petName] or "🐾") .. "  " .. petName
+    btn.TextColor3 = Color3.fromRGB(200, 190, 240)
+    btn.TextSize = 11
+    btn.Font = Enum.Font.Gotham
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.LayoutOrder = i
+    btn.Parent = ScrollFrame
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    btnCorner.Parent = btn
+
+    local btnPad = Instance.new("UIPadding")
+    btnPad.PaddingLeft = UDim.new(0, 10)
+    btnPad.Parent = btn
+
+    local btnStroke = Instance.new("UIStroke")
+    btnStroke.Color = Color3.fromRGB(60, 50, 100)
+    btnStroke.Thickness = 1
+    btnStroke.Parent = btn
+
+    petButtons[petName] = { button = btn, stroke = btnStroke }
+
+    btn.MouseButton1Click:Connect(function()
+        -- Deselect all
+        for _, data in pairs(petButtons) do
+            data.button.BackgroundColor3 = Color3.fromRGB(28, 26, 46)
+            data.button.TextColor3 = Color3.fromRGB(200, 190, 240)
+            data.stroke.Color = Color3.fromRGB(60, 50, 100)
+        end
+        -- Select this one
+        selectedPet = petName
+        btn.BackgroundColor3 = Color3.fromRGB(70, 40, 160)
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btnStroke.Color = Color3.fromRGB(140, 90, 255)
+        StatusLabel.Text = "Selected: " .. petName
+        StatusLabel.TextColor3 = Color3.fromRGB(160, 120, 255)
+    end)
+
+    btn.MouseEnter:Connect(function()
+        if selectedPet ~= petName then
+            btn.BackgroundColor3 = Color3.fromRGB(40, 35, 70)
+        end
+    end)
+    btn.MouseLeave:Connect(function()
+        if selectedPet ~= petName then
+            btn.BackgroundColor3 = Color3.fromRGB(28, 26, 46)
+        end
+    end)
+end
+
+-- ── Status Label ────────────────────────────────────────────
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Name = "StatusLabel"
+StatusLabel.Size = UDim2.new(1, -20, 0, 18)
+StatusLabel.Position = UDim2.new(0, 10, 0, 230)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Text = "No pet selected"
+StatusLabel.TextColor3 = Color3.fromRGB(120, 110, 160)
+StatusLabel.TextSize = 12
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+StatusLabel.Parent = MainFrame
+
+-- ── Max Players Slider Label ─────────────────────────────────
+local MaxPlayersLabel = Instance.new("TextLabel")
+MaxPlayersLabel.Size = UDim2.new(1, -20, 0, 18)
+MaxPlayersLabel.Position = UDim2.new(0, 10, 0, 252)
+MaxPlayersLabel.BackgroundTransparency = 1
+MaxPlayersLabel.Text = "Max Players in Server:  Any"
+MaxPlayersLabel.TextColor3 = Color3.fromRGB(160, 140, 220)
+MaxPlayersLabel.TextSize = 12
+MaxPlayersLabel.Font = Enum.Font.GothamSemibold
+MaxPlayersLabel.TextXAlignment = Enum.TextXAlignment.Left
+MaxPlayersLabel.Parent = MainFrame
+
+-- Toggle for low-pop servers
+local LowPopToggle = Instance.new("TextButton")
+LowPopToggle.Size = UDim2.new(1, -20, 0, 26)
+LowPopToggle.Position = UDim2.new(0, 10, 0, 274)
+LowPopToggle.BackgroundColor3 = Color3.fromRGB(28, 26, 46)
+LowPopToggle.BorderSizePixel = 0
+LowPopToggle.Text = "⚡  Prefer Low-Population Servers:   OFF"
+LowPopToggle.TextColor3 = Color3.fromRGB(180, 170, 220)
+LowPopToggle.TextSize = 12
+LowPopToggle.Font = Enum.Font.Gotham
+LowPopToggle.TextXAlignment = Enum.TextXAlignment.Left
+LowPopToggle.Parent = MainFrame
+
+local LPCorner = Instance.new("UICorner")
+LPCorner.CornerRadius = UDim.new(0, 6)
+LPCorner.Parent = LowPopToggle
+
+local LPStroke = Instance.new("UIStroke")
+LPStroke.Color = Color3.fromRGB(60, 50, 100)
+LPStroke.Thickness = 1
+LPStroke.Parent = LowPopToggle
+
+local LPPad = Instance.new("UIPadding")
+LPPad.PaddingLeft = UDim.new(0, 10)
+LPPad.Parent = LowPopToggle
+
+local preferLowPop = false
+LowPopToggle.MouseButton1Click:Connect(function()
+    preferLowPop = not preferLowPop
+    if preferLowPop then
+        LowPopToggle.Text = "⚡  Prefer Low-Population Servers:   ON"
+        LowPopToggle.TextColor3 = Color3.fromRGB(140, 255, 160)
+        LPStroke.Color = Color3.fromRGB(60, 200, 90)
+    else
+        LowPopToggle.Text = "⚡  Prefer Low-Population Servers:   OFF"
+        LowPopToggle.TextColor3 = Color3.fromRGB(180, 170, 220)
+        LPStroke.Color = Color3.fromRGB(60, 50, 100)
+    end
+end)
+
+-- ── Find Server Button ───────────────────────────────────────
+local FindBtn = Instance.new("TextButton")
+FindBtn.Name = "FindBtn"
+FindBtn.Size = UDim2.new(1, -20, 0, 34)
+FindBtn.Position = UDim2.new(0, 10, 0, 312)
+FindBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 200)
+FindBtn.BorderSizePixel = 0
+FindBtn.Text = "🔍   Find Server"
+FindBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+FindBtn.TextSize = 12
+FindBtn.Font = Enum.Font.GothamBold
+FindBtn.Parent = MainFrame
+
+local FindCorner = Instance.new("UICorner")
+FindCorner.CornerRadius = UDim.new(0, 8)
+FindCorner.Parent = FindBtn
+
+local FindGrad = Instance.new("UIGradient")
+FindGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 40, 190)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 60, 240)),
+})
+FindGrad.Rotation = 90
+FindGrad.Parent = FindBtn
+
+-- ── Core Find Logic ──────────────────────────────────────────
+local isSearching = false
+
+local function setStatus(text, color)
+    StatusLabel.Text = text
+    StatusLabel.TextColor3 = color or Color3.fromRGB(200, 190, 240)
+end
+
+local function fetchServers(cursor)
+    local url = "https://games.roblox.com/v1/games/" .. PlaceId
+        .. "/servers/Public?sortOrder=Asc&limit=100"
+    if cursor and cursor ~= "" then
+        url = url .. "&cursor=" .. cursor
+    end
+    local ok, result = pcall(function()
+        return HttpService:JSONDecode(game:HttpGet(url))
+    end)
+    if ok then return result end
+    return nil
+end
+
+local function serverHasPet(server, petName)
+    -- Stub: in a real implementation you would check server metadata,
+    -- private server data, or use a game-specific API.
+    -- This returns true as a placeholder so the teleport flow can be tested.
+    return true
+end
+
+FindBtn.MouseButton1Click:Connect(function()
+    if isSearching then return end
+    if not selectedPet then
+        setStatus("⚠  Please select a pet first!", Color3.fromRGB(255, 180, 60))
+        return
+    end
+
+    isSearching = true
+    FindBtn.Text = "⏳  Searching..."
+    FindBtn.BackgroundColor3 = Color3.fromRGB(50, 40, 100)
+    setStatus("🔍  Scanning servers for " .. selectedPet .. "...", Color3.fromRGB(120, 160, 255))
+
+    local cursor = ""
+    local found = false
+    local attempts = 0
+    local maxPages = 5 -- limit API pages scanned per search
+
+    repeat
+        local data = fetchServers(cursor ~= "" and cursor or nil)
+        if not data or not data.data then
+            setStatus("❌  Failed to fetch server list.", Color3.fromRGB(255, 80, 80))
+            break
+        end
+
+        local servers = data.data
+        -- Sort by player count if preferLowPop is on
+        if preferLowPop then
+            table.sort(servers, function(a, b)
+                return (a.playing or 0) < (b.playing or 0)
+            end)
+        end
+
+        for _, server in ipairs(servers) do
+            if serverHasPet(server, selectedPet) then
+                setStatus("✅  Found! Teleporting to server...", Color3.fromRGB(80, 220, 120))
+                task.wait(0.8)
+                local ok2, err = pcall(function()
+                    TeleportService:TeleportToPlaceInstance(PlaceId, server.id, LocalPlayer)
+                end)
+                if not ok2 then
+                    setStatus("❌  Teleport failed: " .. tostring(err), Color3.fromRGB(255, 80, 80))
+                end
+                found = true
+                break
+            end
+        end
+
+        cursor = data.nextPageCursor or ""
+        attempts = attempts + 1
+        task.wait(0.2)
+    until found or cursor == "" or attempts >= maxPages
+
+    if not found then
+        setStatus("😔  No servers found with " .. selectedPet .. ".", Color3.fromRGB(255, 130, 80))
+    end
+
+    isSearching = false
+    FindBtn.Text = "🔍   Find Server"
+    FindBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 200)
+end)
+
+-- Hover effect on find button
+FindBtn.MouseEnter:Connect(function()
+    if not isSearching then
+        FindBtn.BackgroundColor3 = Color3.fromRGB(110, 65, 220)
+    end
+end)
+FindBtn.MouseLeave:Connect(function()
+    if not isSearching then
+        FindBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 200)
+    end
+end)
+
+print("[PetServerFinder] GUI loaded successfully.")
